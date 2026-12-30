@@ -1,0 +1,29 @@
+name: Sélection et séances
+on:
+  schedule:
+    # Lundi matin, plusieurs essais avant 10 h (Paris). L'édition porte l'heure de 10 h : l'app ne la montre pas avant.
+    - cron: "10 3,5,7 * * 1"
+    # Séances, toutes les quatre heures.
+    - cron: "40 */4 * * *"
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node construire.mjs
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          SHOWTIMES_KEY: ${{ secrets.SHOWTIMES_KEY }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+      - id: deploy
+        uses: actions/deploy-pages@v4
